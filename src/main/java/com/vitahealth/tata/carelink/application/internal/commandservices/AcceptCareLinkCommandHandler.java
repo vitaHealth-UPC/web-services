@@ -30,7 +30,7 @@ public class AcceptCareLinkCommandHandler {
 
   /** Matches the caller and supplied code before moving the relationship to consent onboarding. */
   public CareLinkResult handle(AcceptCareLinkCommand command) {
-    caregivers.requireEnabled(command.caregiverId());
+    if (command.caregiverId() != null) caregivers.requireEnabled(command.caregiverId());
     if (command.code() == null || command.code().isBlank())
       throw invalidCode("linking code is required");
     var normalized = command.code().strip().toUpperCase(Locale.ROOT);
@@ -39,7 +39,8 @@ public class AcceptCareLinkCommandHandler {
         links
             .findByCodeForUpdate(normalized)
             .orElseThrow(() -> invalidCode("linking code is invalid"));
-    if (!link.caregiverId().equals(command.caregiverId()))
+    if (command.caregiverId() == null) caregivers.requireEnabled(link.caregiverId());
+    else if (!link.caregiverId().equals(command.caregiverId()))
       throw invalidCode("linking code is invalid");
     try {
       link.accept(command.code(), clock.instant());

@@ -1,12 +1,13 @@
 package com.vitahealth.tata.carelink.domain.model.commands;
 
-import static com.vitahealth.tata.shared.domain.validation.DomainText.requireText;
-
-/** Requests consumption of the caregiver-owned linking code without granting consent. */
+/**
+ * Requests consumption of the caregiver-owned linking code without granting consent. The caregiver
+ * is optional: the adult usually types only the code, which identifies the pending link by itself.
+ */
 public record AcceptCareLinkCommand(String caregiverId, String code) {
-  /** Requires normalized logical identities independently of transport and persistence. */
+  /** Treats a blank caregiver as absent so the code alone resolves the relationship. */
   public AcceptCareLinkCommand {
-    caregiverId = requireText(caregiverId, "caregiverId");
+    caregiverId = caregiverId == null || caregiverId.isBlank() ? null : caregiverId.strip();
   }
 
   /** Keeps the linking credential out of diagnostic output. */
