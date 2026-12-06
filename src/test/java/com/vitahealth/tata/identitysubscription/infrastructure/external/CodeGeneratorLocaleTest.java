@@ -6,7 +6,7 @@ import com.vitahealth.tata.carelink.infrastructure.codegeneration.SecureLinkingC
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/** Codes retain the ASCII digit format accepted by API and mobile validation. */
+/** Codes keep their ASCII format (digits, and unambiguous letters for linking) on any locale. */
 class CodeGeneratorLocaleTest {
   @Test
   void codesUseAsciiDigitsWithArabicServerLocale() {
@@ -17,7 +17,7 @@ class CodeGeneratorLocaleTest {
       var linking = new SecureLinkingCodeGenerator();
       for (int index = 0; index < 100; index++) {
         assertTrue(verification.generate().matches("[0-9]{6}"));
-        assertTrue(linking.generate().matches("TATA-[0-9]{4}"));
+        assertTrue(linking.generate().matches("[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}"));
       }
     } finally {
       Locale.setDefault(previous);

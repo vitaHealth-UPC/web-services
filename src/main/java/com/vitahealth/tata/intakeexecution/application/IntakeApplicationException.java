@@ -10,6 +10,7 @@ public final class IntakeApplicationException extends RuntimeException {
     VALIDATION_ERROR,
     INTAKE_NOT_FOUND,
     INTAKE_NOT_CONFIRMABLE,
+    INTAKE_TOO_EARLY,
     VOICE_CONFIRMATION_DISABLED
   }
 

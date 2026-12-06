@@ -5,12 +5,25 @@ import static com.vitahealth.tata.shared.domain.validation.DomainText.requireTex
 import com.vitahealth.tata.intakeexecution.domain.model.valueobjects.ConfirmationChannel;
 import com.vitahealth.tata.intakeexecution.domain.model.valueobjects.IntakeStatus;
 import com.vitahealth.tata.intakeexecution.domain.model.valueobjects.MedicationSnapshot;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
 /** Owns a scheduled intake and its definitive confirmation or omission evidence. */
 public final class Intake {
+  /**
+   * A dose may be recorded from this long before its time, never earlier: taking a medication
+   * hours ahead would shorten the gap with the previous dose.
+   */
+  public static final Duration CONFIRMABLE_BEFORE = Duration.ofMinutes(30);
+
+  /**
+   * A confirmation up to this long after the scheduled time still counts as on time; later ones are
+   * late. It matches the default wait before the dose is reported as unconfirmed.
+   */
+  public static final Duration ON_TIME_GRACE = Duration.ofMinutes(15);
+
   private final String id;
   private final String treatmentId;
   private String medicationId;
@@ -158,6 +171,16 @@ public final class Intake {
     this.medication = validatedSnapshot;
   }
 
+  /** First instant at which the dose may be recorded as taken. */
+  public Instant confirmableFrom() {
+    return scheduledAt.minus(CONFIRMABLE_BEFORE);
+  }
+
+  /** Whether a confirmation at {@code instant} would come before {@link #confirmableFrom()}. */
+  public boolean isTooEarlyAt(Instant instant) {
+    return instant.isBefore(confirmableFrom());
+  }
+
   /** Returns whether the scheduled intake can still receive a definitive outcome. */
   public boolean isPending() {
     return status == IntakeStatus.PENDING;
@@ -184,7 +207,12 @@ public final class Intake {
       throw new IllegalStateException("intake can no longer be confirmed");
     if (offlineReport && occurredAt.isBefore(createdAt))
       throw new IllegalArgumentException("confirmation precedes intake creation");
-    status = occurredAt.isAfter(scheduledAt) ? IntakeStatus.LATE : IntakeStatus.CONFIRMED;
+    if (status == IntakeStatus.PENDING && isTooEarlyAt(occurredAt))
+      throw new IllegalStateException("intake cannot be confirmed before " + confirmableFrom());
+    status =
+        occurredAt.isAfter(scheduledAt.plus(ON_TIME_GRACE))
+            ? IntakeStatus.LATE
+            : IntakeStatus.CONFIRMED;
     confirmedAt = occurredAt;
     confirmationChannel = channel;
     return true;

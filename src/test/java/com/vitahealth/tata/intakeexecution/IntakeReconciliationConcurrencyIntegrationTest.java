@@ -67,7 +67,7 @@ class IntakeReconciliationConcurrencyIntegrationTest {
                                       other -> {
                                         var current =
                                             intakes.findByIdForConfirmation(id).orElseThrow();
-                                        current.confirm(clock.instant(), ConfirmationChannel.TOUCH);
+                                        current.confirm(current.scheduledAt(), ConfirmationChannel.TOUCH);
                                         intakes.saveAll(List.of(current));
                                       }))
                       .get(5, TimeUnit.SECONDS);
@@ -168,7 +168,7 @@ class IntakeReconciliationConcurrencyIntegrationTest {
                       .execute(
                           status -> {
                             var intake = intakes.findByIdForConfirmation(first.id()).orElseThrow();
-                            intake.confirm(clock.instant(), ConfirmationChannel.TOUCH);
+                            intake.confirm(intake.scheduledAt(), ConfirmationChannel.TOUCH);
                             intakes.saveAll(List.of(intake));
                             held.countDown();
                             try {

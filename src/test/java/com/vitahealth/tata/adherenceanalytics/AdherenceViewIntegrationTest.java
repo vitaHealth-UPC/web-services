@@ -71,7 +71,8 @@ class AdherenceViewIntegrationTest {
             new MedicationSnapshot("Losartan", "1 tablet", ""),
             now.minusSeconds(3600),
             now);
-    late.confirm(late.scheduledAt().plusSeconds(60), ConfirmationChannel.TOUCH);
+    late.confirm(
+        late.scheduledAt().plus(Intake.ON_TIME_GRACE).plusSeconds(60), ConfirmationChannel.TOUCH);
     var omitted =
         Intake.createScheduled(
             other.id(),
@@ -123,7 +124,8 @@ class AdherenceViewIntegrationTest {
     var confirmed = intake(owner, now.minus(Duration.ofHours(3)), "Losartán");
     confirmed.confirm(confirmed.scheduledAt(), ConfirmationChannel.TOUCH);
     var late = intake(owner, now.minus(Duration.ofHours(2)), "Amlodipino");
-    late.confirm(late.scheduledAt().plusSeconds(60), ConfirmationChannel.TOUCH);
+    late.confirm(
+        late.scheduledAt().plus(Intake.ON_TIME_GRACE).plusSeconds(60), ConfirmationChannel.TOUCH);
     var omitted = intake(owner, now.minus(Duration.ofHours(1)), "Vitamina D3");
     omitted.markOmitted();
     repository.saveAll(

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 class IntakeConfirmationTest {
 
   private static final Instant SCHEDULED_AT = Instant.parse("2026-10-06T13:00:00Z");
+  private static final Instant LATE_AT = SCHEDULED_AT.plus(Intake.ON_TIME_GRACE).plusSeconds(60);
 
   @Test
   void confirmsPendingIntakeExactlyOnce() {
@@ -25,22 +26,47 @@ class IntakeConfirmationTest {
   }
 
   @Test
-  void confirmationAfterScheduledTimeIsLate() {
+  void confirmationAfterTheGraceIsLate() {
     var intake = pendingIntake();
 
-    assertTrue(intake.confirm(SCHEDULED_AT.plusSeconds(60), ConfirmationChannel.VOICE));
+    assertTrue(intake.confirm(LATE_AT, ConfirmationChannel.VOICE));
 
     assertEquals(IntakeStatus.LATE, intake.status());
-    assertEquals(SCHEDULED_AT.plusSeconds(60), intake.confirmedAt());
+    assertEquals(LATE_AT, intake.confirmedAt());
     assertEquals(ConfirmationChannel.VOICE, intake.confirmationChannel());
+  }
+
+  @Test
+  void confirmationShortlyBeforeOrAfterTheTimeIsOnTime() {
+    var early = pendingIntake();
+    assertTrue(
+        early.confirm(SCHEDULED_AT.minus(Intake.CONFIRMABLE_BEFORE), ConfirmationChannel.TOUCH));
+    assertEquals(IntakeStatus.CONFIRMED, early.status());
+
+    var afterReminder = pendingIntake();
+    assertTrue(
+        afterReminder.confirm(SCHEDULED_AT.plus(Intake.ON_TIME_GRACE), ConfirmationChannel.TOUCH));
+    assertEquals(IntakeStatus.CONFIRMED, afterReminder.status());
+  }
+
+  @Test
+  void aDoseCannotBeTakenBeforeItsWindow() {
+    var intake = pendingIntake();
+    var tooEarly = SCHEDULED_AT.minus(Intake.CONFIRMABLE_BEFORE).minusSeconds(1);
+
+    assertTrue(intake.isTooEarlyAt(tooEarly));
+    assertThrows(
+        IllegalStateException.class, () -> intake.confirm(tooEarly, ConfirmationChannel.TOUCH));
+    assertEquals(IntakeStatus.PENDING, intake.status());
+    assertNull(intake.confirmedAt());
   }
 
   @Test
   void retryOnLateIntakeIsIdempotent() {
     var intake = pendingIntake();
-    intake.confirm(SCHEDULED_AT.plusSeconds(60), ConfirmationChannel.TOUCH);
+    intake.confirm(LATE_AT, ConfirmationChannel.TOUCH);
 
-    assertFalse(intake.confirm(SCHEDULED_AT.plusSeconds(120), ConfirmationChannel.VOICE));
+    assertFalse(intake.confirm(LATE_AT.plusSeconds(60), ConfirmationChannel.VOICE));
     assertEquals(IntakeStatus.LATE, intake.status());
     assertEquals(ConfirmationChannel.TOUCH, intake.confirmationChannel());
   }
@@ -67,10 +93,10 @@ class IntakeConfirmationTest {
   @Test
   void delayedOmissionCannotReplaceAnyPersistedConfirmation() {
     var late = pendingIntake();
-    late.confirm(SCHEDULED_AT.plusSeconds(60), ConfirmationChannel.TOUCH);
+    late.confirm(LATE_AT, ConfirmationChannel.TOUCH);
     assertFalse(late.markOmitted());
     assertEquals(IntakeStatus.LATE, late.status());
-    assertEquals(SCHEDULED_AT.plusSeconds(60), late.confirmedAt());
+    assertEquals(LATE_AT, late.confirmedAt());
     assertEquals(ConfirmationChannel.TOUCH, late.confirmationChannel());
 
     var onTime = pendingIntake();

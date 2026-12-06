@@ -69,6 +69,11 @@ public class ConfirmIntakeCommandHandler {
           IntakeApplicationException.Code.VALIDATION_ERROR,
           "confirmation time must be between intake creation and server receipt");
 
+    if (intake.isPending() && intake.isTooEarlyAt(occurredAt))
+      throw new IntakeApplicationException(
+          IntakeApplicationException.Code.INTAKE_TOO_EARLY,
+          "intake can be confirmed from " + intake.confirmableFrom());
+
     final boolean changed;
     try {
       changed = intake.confirm(occurredAt, command.channel(), command.confirmedAt() != null);
