@@ -58,7 +58,8 @@ class WeeklyAdherenceIntegrationTest {
     var confirmed = intake(owner, from);
     confirmed.confirm(from, ConfirmationChannel.TOUCH);
     var late = intake(owner, from.plusSeconds(60));
-    late.confirm(from.plusSeconds(120), ConfirmationChannel.TOUCH);
+    late.confirm(
+        late.scheduledAt().plus(Intake.ON_TIME_GRACE).plusSeconds(60), ConfirmationChannel.TOUCH);
     var omitted = intake(owner, from.plusSeconds(180));
     omitted.markOmitted();
     repository.saveAll(

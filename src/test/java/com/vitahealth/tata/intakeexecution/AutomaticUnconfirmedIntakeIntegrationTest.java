@@ -47,7 +47,8 @@ class AutomaticUnconfirmedIntakeIntegrationTest {
 
   @Test
   void schedulerCandidatesKeepTheSourceLockUntilCommit() throws Exception {
-    var scheduledAt = Instant.now().minusSeconds(600);
+    // Past the on-time grace, so the confirmation that wins is late.
+    var scheduledAt = Instant.now().minusSeconds(1800);
     var intake =
         intakes
             .saveAll(

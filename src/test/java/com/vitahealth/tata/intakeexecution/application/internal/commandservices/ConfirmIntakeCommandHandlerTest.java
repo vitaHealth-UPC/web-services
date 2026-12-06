@@ -59,6 +59,23 @@ class ConfirmIntakeCommandHandlerTest {
   }
 
   @Test
+  void rejectsADoseConfirmedBeforeItsWindowWithoutSaving() {
+    var repository = new SingleIntakeRepository(pendingIntake());
+    var tooEarly = SCHEDULED_AT.minus(Intake.CONFIRMABLE_BEFORE).minusSeconds(1);
+    var handler =
+        new ConfirmIntakeCommandHandler(
+            repository, event -> fail(), Clock.fixed(tooEarly, ZoneOffset.UTC), id -> true);
+
+    var failure =
+        assertThrows(
+            IntakeApplicationException.class,
+            () -> handler.handle(new ConfirmIntakeCommand("intake-1", ConfirmationChannel.TOUCH)));
+
+    assertEquals(IntakeApplicationException.Code.INTAKE_TOO_EARLY, failure.code());
+    assertEquals(0, repository.saveCalls);
+  }
+
+  @Test
   void confirmsPendingIntakeAndPersistsTransition() {
     var repository = new SingleIntakeRepository(pendingIntake());
     var handler =
@@ -96,16 +113,17 @@ class ConfirmIntakeCommandHandlerTest {
   }
 
   @Test
-  void classifiesConfirmationAfterScheduleAsLate() {
+  void classifiesConfirmationAfterTheGraceAsLate() {
     var repository = new SingleIntakeRepository(pendingIntake());
-    var lateClock = Clock.fixed(SCHEDULED_AT.plusSeconds(60), ZoneOffset.UTC);
+    var lateAt = SCHEDULED_AT.plus(Intake.ON_TIME_GRACE).plusSeconds(60);
+    var lateClock = Clock.fixed(lateAt, ZoneOffset.UTC);
     var handler =
         new ConfirmIntakeCommandHandler(repository, event -> {}, lateClock, olderAdultId -> true);
 
     var result = handler.handle(new ConfirmIntakeCommand("intake-1", ConfirmationChannel.TOUCH));
 
     assertEquals(IntakeStatus.LATE, result.status());
-    assertEquals(SCHEDULED_AT.plusSeconds(60), result.confirmedAt());
+    assertEquals(lateAt, result.confirmedAt());
   }
 
   @Test

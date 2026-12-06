@@ -32,7 +32,8 @@ public final class IntakeResponseAssembler {
         switch (code) {
           case VALIDATION_ERROR -> HttpStatus.BAD_REQUEST;
           case INTAKE_NOT_FOUND -> HttpStatus.NOT_FOUND;
-          case INTAKE_NOT_CONFIRMABLE, VOICE_CONFIRMATION_DISABLED -> HttpStatus.CONFLICT;
+          case INTAKE_NOT_CONFIRMABLE, INTAKE_TOO_EARLY, VOICE_CONFIRMATION_DISABLED ->
+              HttpStatus.CONFLICT;
         };
     var message =
         code == IntakeApplicationException.Code.VALIDATION_ERROR

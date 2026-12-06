@@ -60,14 +60,18 @@ class IntakeConfirmationIntegrationTest {
   }
 
   private Intake pending() {
+    return pending(Instant.now());
+  }
+
+  private Intake pending(Instant scheduledAt) {
     var intake =
         Intake.createScheduled(
             java.util.UUID.randomUUID().toString(),
             java.util.UUID.randomUUID().toString(),
             java.util.UUID.randomUUID().toString(),
             new MedicationSnapshot("Losartan", "1 tablet", "With water"),
-            Instant.now(),
-            Instant.now());
+            scheduledAt,
+            scheduledAt);
     return intakes.saveAll(List.of(intake)).getFirst();
   }
 
@@ -94,7 +98,7 @@ class IntakeConfirmationIntegrationTest {
 
   @Test
   void delayedOmissionKeepsTheLateConfirmationAndItsOriginalMetadata() {
-    var intake = pending();
+    var intake = pending(Instant.now().minus(Intake.ON_TIME_GRACE).minusSeconds(60));
     var initial = handler.handle(new ConfirmIntakeCommand(intake.id(), ConfirmationChannel.TOUCH));
     assertEquals(
         com.vitahealth.tata.intakeexecution.domain.model.valueobjects.IntakeStatus.LATE,
