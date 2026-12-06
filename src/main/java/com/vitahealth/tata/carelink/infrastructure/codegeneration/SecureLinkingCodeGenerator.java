@@ -1,6 +1,7 @@
 package com.vitahealth.tata.carelink.infrastructure.codegeneration;
 
 import com.vitahealth.tata.carelink.application.internal.outboundservices.LinkingCodeGenerator;
+import com.vitahealth.tata.carelink.domain.model.valueobjects.LinkingCode;
 import java.security.SecureRandom;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,14 @@ public class SecureLinkingCodeGenerator implements LinkingCodeGenerator {
   /** Produces one candidate such as {@code R4WD-8KTN}; issuance owns collision handling. */
   @Override
   public String generate() {
+    String candidate;
+    do {
+      candidate = generateCandidate();
+    } while (!LinkingCode.supportsStandaloneAcceptance(candidate));
+    return candidate;
+  }
+
+  private String generateCandidate() {
     var value = new StringBuilder(9);
     for (int i = 0; i < 8; i++) {
       if (i == 4) value.append('-');

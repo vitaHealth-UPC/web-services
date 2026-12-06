@@ -6,11 +6,20 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /** Immutable linking credential evidence; only the owning aggregate replaces its usage state. */
 public final class LinkingCode {
   /** Storage and public transport bound for linking evidence. */
   public static final int MAX_LENGTH = 32;
+
+  private static final Pattern STANDALONE_FORMAT =
+      Pattern.compile("(?!TATA-[0-9]{4}$)[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}");
+
+  /** Recognizes codes that are safe to use without a caregiver reference. */
+  public static boolean supportsStandaloneAcceptance(String normalized) {
+    return STANDALONE_FORMAT.matcher(normalized).matches();
+  }
 
   private final String value;
   private final Instant expiresAt;

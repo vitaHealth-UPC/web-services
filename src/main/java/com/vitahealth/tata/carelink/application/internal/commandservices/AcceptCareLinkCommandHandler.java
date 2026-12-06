@@ -34,7 +34,10 @@ public class AcceptCareLinkCommandHandler {
     if (command.code() == null || command.code().isBlank())
       throw invalidCode("linking code is required");
     var normalized = command.code().strip().toUpperCase(Locale.ROOT);
-    if (normalized.length() > LinkingCode.MAX_LENGTH) throw invalidCode("linking code is invalid");
+    if (normalized.length() > LinkingCode.MAX_LENGTH
+        || (command.caregiverId() == null && !LinkingCode.supportsStandaloneAcceptance(normalized))) {
+      throw invalidCode("linking code is invalid");
+    }
     var link =
         links
             .findByCodeForUpdate(normalized)

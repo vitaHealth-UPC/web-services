@@ -76,10 +76,27 @@ class LinkingEvidenceInputTest {
   }
 
   @Test
+  void legacyCodesRequireACaregiverEvenIfAllDigitsAreUnambiguous() {
+    var links = mock(CareLinkRepository.class);
+    var handler =
+        new AcceptCareLinkCommandHandler(
+            links, mock(EnabledCaregiverAccountGuard.class), Clock.systemUTC());
+
+    var failure = assertThrows(
+        CareLinkApplicationException.class,
+        () -> handler.handle(new AcceptCareLinkCommand(null, "TATA-2345")));
+
+    assertThat(failure.code()).isEqualTo(CareLinkApplicationException.Code.INVALID_LINKING_CODE);
+    verifyNoInteractions(links);
+  }
+
+  @Test
   void generatedCodesAreEightUnambiguousCharacters() {
     var generator = new SecureLinkingCodeGenerator();
     for (int i = 0; i < 200; i++) {
-      assertThat(generator.generate()).matches("[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}");
+      var code = generator.generate();
+      assertThat(code).matches("[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}");
+      assertThat(LinkingCode.supportsStandaloneAcceptance(code)).isTrue();
     }
   }
 
